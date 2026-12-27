@@ -30,7 +30,7 @@ namespace ShoppingTrackAPITest.Setup
         public ShoppingTrackContext DbContext { get; set; }
         public IMediator Mediator { get; set; }
         private const string ContainerImageUri = "mysql";
-        private const string ContainerImageTag = "5.7";
+        private const string ContainerImageTag = "8.4";
         private const string ConnectionString
             = "Server=localhost;Port=3306;Database=ShoppingTrack;Uid=root;Pwd=Password1;SSLMode=None";
 
@@ -135,7 +135,7 @@ namespace ShoppingTrackAPITest.Setup
                     migrationAttempt++;
                     var optionsBuilder = new DbContextOptionsBuilder<ShoppingTrackContext>();
                     // optionsBuilder.UseMySql(ConnectionString);
-                    optionsBuilder.UseMySql(ConnectionString, new MySqlServerVersion(new Version(5, 7, 32)), options =>
+                    optionsBuilder.UseMySql(ConnectionString, new MySqlServerVersion(new Version(8, 4, 6)), options =>
                     {
                         options
                             .EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);

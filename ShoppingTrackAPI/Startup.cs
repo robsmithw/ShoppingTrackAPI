@@ -87,7 +87,7 @@ namespace ShoppingTrackAPI
                 }
                 var conn = Configuration.GetConnectionString("DefaultConnection");
 
-                builder.UseMySql(conn, new MySqlServerVersion(new Version(5, 7, 32)));
+                builder.UseMySql(conn, new MySqlServerVersion(new Version(8, 4, 6)));
             });
 
         }
