@@ -195,3 +195,11 @@ project.lock.json
 # Ignore npm/yarn debug log
 npm-debug.log
 yarn-error.log
+checklist-*.md
+checklist-planner-*.md
+checklist-convert-*.md
+.artifacts/
+.migration-artifacts/
+progress.json
+migration-summary.md
+nextsteps.md

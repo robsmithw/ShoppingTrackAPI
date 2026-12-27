@@ -5,8 +5,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
-using Microsoft.AspNetCore.Mvc.NewtonsoftJson;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,10 +13,9 @@ using Microsoft.Extensions.Logging;
 using ShoppingTrackAPI.Models;
 using ShoppingTrackAPI.HelperFunctions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Microsoft.IdentityModel.Tokens;
-using System.Net;
-using Newtonsoft.Json;
+using System.Net.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using MediatR;
 
@@ -31,6 +28,8 @@ namespace ShoppingTrackAPI
             Configuration = configuration;
             HostingEnvironment = hostingEnvironment;
         }
+
+        private static readonly HttpClient JwksHttpClient = new HttpClient();
 
         public IConfiguration Configuration { get; }
         public IWebHostEnvironment HostingEnvironment { get; }
@@ -53,10 +52,10 @@ namespace ShoppingTrackAPI
                 });
             }
             services.AddMemoryCache();
-            services.AddControllers().AddNewtonsoftJson();
+            services.AddControllers();
             services.AddSingleton<IHelper, Helper>();
             services.AddSingleton<ICognitoUserManagement, CognitoUserManagement>();
-            services.AddMediatR(typeof(Startup).Assembly);
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Startup).Assembly));
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "ShoppingTrackApi", Version = "v1" });
@@ -88,10 +87,7 @@ namespace ShoppingTrackAPI
                 }
                 var conn = Configuration.GetConnectionString("DefaultConnection");
 
-                builder.UseMySql(conn, options =>
-                {
-                    options.ServerVersion(new Version(5, 7, 32), ServerType.MySql);
-                });
+                builder.UseMySql(conn, new MySqlServerVersion(new Version(5, 7, 32)));
             });
 
         }
@@ -107,10 +103,10 @@ namespace ShoppingTrackAPI
                 IssuerSigningKeyResolver = (s, securityToken, identifier, parameters) =>
                 {
                     // get JsonWebKeySet from AWS
-                    var json = new WebClient().DownloadString(jwtKeySetUrl);
+                    var json = JwksHttpClient.GetStringAsync(jwtKeySetUrl).GetAwaiter().GetResult();
                     
                     // serialize the result
-                    var keys = JsonConvert.DeserializeObject<JsonWebKeySet>(json).Keys;
+                    var keys = new JsonWebKeySet(json).Keys;
                     
                     // cast the result to be the type expected by IssuerSigningKeyResolver
                     return (IEnumerable<SecurityKey>)keys;

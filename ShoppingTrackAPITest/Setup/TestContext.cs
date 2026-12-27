@@ -3,7 +3,7 @@ using Docker.DotNet.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
+using Microsoft.Extensions.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +13,6 @@ using System.Threading.Tasks;
 using Xunit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 using Version = System.Version;
 using ShoppingTrackAPI.Models;
 using ShoppingTrackAPI;
@@ -25,6 +24,7 @@ namespace ShoppingTrackAPITest.Setup
     {
         private readonly DockerClient _dockerClient;
         private string _containerId;
+        private IHost _host;
         private TestServer _server;
         public HttpClient Client { get; set; }
         public ShoppingTrackContext DbContext { get; set; }
@@ -53,6 +53,7 @@ namespace ShoppingTrackAPITest.Setup
 
         public async Task DisposeAsync()
         {
+            _host?.Dispose();
             if (_containerId != null)
             {
                 await _dockerClient.Containers.KillContainerAsync(_containerId, new ContainerKillParameters());
@@ -72,15 +73,17 @@ namespace ShoppingTrackAPITest.Setup
                 { "IntegrationTesting", "true" }
             };
 
-            _server = new TestServer(new WebHostBuilder()
-                .UseEnvironment("UnitTesting")
-                .ConfigureAppConfiguration((hostingContext, config) => {
-                    config.AddInMemoryCollection(appSettingOverrides);
-                })
-                .UseStartup<Startup>())
-            {
-                BaseAddress = new Uri("http://localhost:8000")
-            };
+            _host = new HostBuilder()
+                .ConfigureWebHost(webBuilder => webBuilder
+                    .UseTestServer()
+                    .UseEnvironment("UnitTesting")
+                    .ConfigureAppConfiguration((hostingContext, config) => {
+                        config.AddInMemoryCollection(appSettingOverrides);
+                    })
+                    .UseStartup<Startup>())
+                .Start();
+            _server = _host.GetTestServer();
+            _server.BaseAddress = new Uri("http://localhost:8000");
             Client = _server.CreateClient();
             Mediator = _server.Services.GetService<IMediator>();
         }
@@ -132,10 +135,9 @@ namespace ShoppingTrackAPITest.Setup
                     migrationAttempt++;
                     var optionsBuilder = new DbContextOptionsBuilder<ShoppingTrackContext>();
                     // optionsBuilder.UseMySql(ConnectionString);
-                    optionsBuilder.UseMySql(ConnectionString, options =>
+                    optionsBuilder.UseMySql(ConnectionString, new MySqlServerVersion(new Version(5, 7, 32)), options =>
                     {
                         options
-                            .ServerVersion(new Version(5, 7, 32), ServerType.MySql)
                             .EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
                     });
                     DbContext = new ShoppingTrackContext(optionsBuilder.Options);
@@ -168,7 +170,10 @@ namespace ShoppingTrackAPITest.Setup
         {
             var images = await _dockerClient.Images.ListImagesAsync(new ImagesListParameters()
             {
-                MatchName = $"{imageUri}:{tag}"
+                Filters = new Dictionary<string, IDictionary<string, bool>>
+                {
+                    { "reference", new Dictionary<string, bool> { { $"{imageUri}:{tag}", true } } }
+                }
             });
 
             var image = images.Where(image => image.RepoTags != null && image.RepoTags.FirstOrDefault() == $"{imageUri}:{tag}");

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using ShoppingTrackAPI.Models;
 
 namespace ShoppingTrackAPI.Features.Prices
@@ -53,7 +53,7 @@ namespace ShoppingTrackAPI.Features.Prices
                     estimate += price.CurrentPrice;
                 }
 
-                var estimateJson = JsonConvert.SerializeObject(estimate);
+                var estimateJson = JsonSerializer.Serialize(estimate);
 
                 return estimateJson;
             }
