@@ -1,3 +1,7 @@
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
 using System.Threading.Tasks;
 using System.Threading;
 
@@ -22,30 +26,32 @@ namespace ShoppingTrackAPITest.Features.Stores
         }
 
         [Fact]
-        public async Task AddStoreWithoutId_ReturnsCreatedStore()
+        public async Task PostStores_WithoutId_ReturnsCreatedStore()
         {
             // Arrange
             const string storeName = "testStore";
-            var storeToAdd = GetDefaultStore(storeName);
-            var command = new AddStore.Command(storeToAdd);
+            var storeToAdd = new StoreRequest(
+                Id: null,
+                Name: storeName,
+                CreatedDate: default,
+                ModifiedDate: null,
+                IsDeleted: false);
 
             // Act
-            var response = await _testContext.Mediator.Send(command, _cancellationToken);
-            
+            var response = await _testContext.Client.PostAsJsonAsync(
+                "api/Stores", storeToAdd, _cancellationToken);
+
             // Assert
-            #pragma warning disable xUnit2002
-            Assert.NotNull(response);
-            var storeCreated = await _testContext.DbContext.Stores
-                .FirstOrDefaultAsync(x => x.Name == storeToAdd.Name, CancellationToken.None);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var storeCreated = await response.Content.ReadFromJsonAsync<StoreResponse>();
             Assert.NotNull(storeCreated);
             Assert.Equal(storeName, storeCreated.Name);
             Assert.True(storeCreated.Id != default);
+            var storedStore = await _testContext.DbContext.Stores
+                .FirstOrDefaultAsync(x => x.Name == storeName, CancellationToken.None);
+            Assert.NotNull(storedStore);
+            Assert.Equal(storeName, storedStore.Name);
+            Assert.True(storedStore.Id != default);
         }
-
-        private ShoppingTrackAPI.Models.Store GetDefaultStore(string name) =>
-            new ShoppingTrackAPI.Models.Store()
-            {
-                Name = name
-            };
     }
 }

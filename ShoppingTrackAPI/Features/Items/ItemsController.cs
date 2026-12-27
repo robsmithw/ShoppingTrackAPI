@@ -1,14 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShoppingTrackAPI.HelperFunctions;
-using ShoppingTrackAPI.Models;
 
 namespace ShoppingTrackAPI.Features.Items
 {
@@ -17,41 +13,55 @@ namespace ShoppingTrackAPI.Features.Items
     [Authorize]
     public class ItemsController : ControllerBase
     {
-        private readonly IMediator _mediator;
+        private readonly GetItemsHandler _getItemsHandler;
+        private readonly GetItemHandler _getItemHandler;
+        private readonly AddItemHandler _addItemHandler;
+        private readonly UpdateItemHandler _updateItemHandler;
+        private readonly DeleteItemHandler _deleteItemHandler;
         private readonly IHelper _helper;
 
-        public ItemsController(IMediator mediator, IHelper helper)
+        public ItemsController(
+            GetItemsHandler getItemsHandler,
+            GetItemHandler getItemHandler,
+            AddItemHandler addItemHandler,
+            UpdateItemHandler updateItemHandler,
+            DeleteItemHandler deleteItemHandler,
+            IHelper helper)
         {
-            _mediator = mediator;
+            _getItemsHandler = getItemsHandler;
+            _getItemHandler = getItemHandler;
+            _addItemHandler = addItemHandler;
+            _updateItemHandler = updateItemHandler;
+            _deleteItemHandler = deleteItemHandler;
             _helper = helper;
         }
 
         // GET: api/Items
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Item>>> GetItems(Guid? userId = null)
+        public async Task<ActionResult<IEnumerable<ItemResponse>>> GetItems(Guid? userId = null)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var response = await _mediator.Send(new GetItems.Query(){ UserId = userId }, cancellationToken);
+            var response = await _getItemsHandler.HandleAsync(new GetItemsRequest(userId, null), cancellationToken);
             return Ok(response);
         }
 
         [HttpGet]
         [Route(nameof(GetItemsByStoreId))]
-        public async Task<ActionResult<IEnumerable<Item>>> GetItemsByStoreId(Guid storeId, Guid userId)
+        public async Task<ActionResult<IEnumerable<ItemResponse>>> GetItemsByStoreId(Guid storeId, Guid userId)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var response = await _mediator.Send(new GetItems.Query(){ UserId = userId, StoreId = storeId }, cancellationToken);
+            var response = await _getItemsHandler.HandleAsync(new GetItemsRequest(userId, storeId), cancellationToken);
             return Ok(response);
         }
 
         // GET: api/Items/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Item>> GetItems(Guid id)
+        public async Task<ActionResult<ItemResponse>> GetItems(Guid id)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var response = await _mediator.Send(new GetItem.Query(id), cancellationToken);
+            var response = await _getItemHandler.HandleAsync(id, cancellationToken);
 
-            if(response is null) return NotFound();
+            if (response is null) return NotFound();
 
             return Ok(response);
         }
@@ -60,12 +70,12 @@ namespace ShoppingTrackAPI.Features.Items
         // To protect from overposting attacks, please enable the specific properties you want to bind to, for
         // more details see https://aka.ms/RazorPagesCRUD.
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutItems(Guid id, [FromBody]Item item)
+        public async Task<IActionResult> PutItems(Guid id, [FromBody] ItemRequest item)
         {
             if (id != item.Id) return BadRequest();
 
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var responseItem = await _mediator.Send(new UpdateItem.Command(id, item), cancellationToken);
+            var responseItem = await _updateItemHandler.HandleAsync(id, item, cancellationToken);
 
             return CreatedAtAction("GetItems", new { id = responseItem.Id }, responseItem);
         }
@@ -74,25 +84,24 @@ namespace ShoppingTrackAPI.Features.Items
         // To protect from overposting attacks, please enable the specific properties you want to bind to, for
         // more details see https://aka.ms/RazorPagesCRUD.
         [HttpPost]
-        public async Task<ActionResult<Item>> PostItems([FromBody]Item requestedItem)
+        public async Task<ActionResult<ItemResponse>> PostItems([FromBody] ItemRequest requestedItem)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            Item item = null;
-            var result = await _mediator.Send(new AddItem.Command(requestedItem), cancellationToken);
-            item = result.Item;
+            var result = await _addItemHandler.HandleAsync(requestedItem, cancellationToken);
 
             if (!result.Successful)
                 return BadRequest(result.Error);
 
+            var item = result.Item;
             return CreatedAtAction("GetItems", new { id = item.Id }, item);
         }
 
         // DELETE: api/Items/5
         [HttpDelete("{id}")]
-        public async Task<ActionResult<Item>> DeleteItems(Guid id)
+        public async Task<ActionResult<ItemResponse>> DeleteItems(Guid id)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var item = await _mediator.Send(new DeleteItem.Command(id), cancellationToken);
+            var item = await _deleteItemHandler.HandleAsync(id, cancellationToken);
             if (item is null)
             {
                 return NotFound();

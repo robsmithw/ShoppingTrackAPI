@@ -1,10 +1,11 @@
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Threading;
 
 using Xunit;
-
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 using ShoppingTrackAPITest.Setup;
 using ShoppingTrackAPI.Features.Stores;
@@ -25,15 +26,20 @@ namespace ShoppingTrackAPITest.Features.Stores
         [Fact]
         public async Task GetStores_ReturnsAllStores()
         {
-            // Arrange
-            var query = new GetStores.Query();
-
             // Act
-            var response = await _testContext.Mediator.Send(query, _cancellationToken);
-            
+            var response = await _testContext.Client.GetAsync("api/Stores", _cancellationToken);
+
             // Assert
-            Assert.NotNull(response);
-            Assert.InRange(response.Count, 17, int.MaxValue);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var raw = await response.Content.ReadAsStringAsync(_cancellationToken);
+            var stores = await response.Content.ReadFromJsonAsync<List<StoreResponse>>();
+
+            Assert.NotNull(stores);
+            Assert.InRange(stores.Count, 17, int.MaxValue);
+
+            // Serialized contract check against docs/api-contract-baseline.md.
+            ContractAssertions.AssertArrayElementPropertySet(raw,
+                "id", "name", "createdDate", "modifiedDate", "isDeleted");
         }
     }
 }

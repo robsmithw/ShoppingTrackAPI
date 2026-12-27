@@ -16,7 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Version = System.Version;
 using ShoppingTrackAPI.Models;
 using ShoppingTrackAPI;
-using MediatR;
 
 namespace ShoppingTrackAPITest.Setup
 {
@@ -28,7 +27,6 @@ namespace ShoppingTrackAPITest.Setup
         private TestServer _server;
         public HttpClient Client { get; set; }
         public ShoppingTrackContext DbContext { get; set; }
-        public IMediator Mediator { get; set; }
         private const string ContainerImageUri = "mysql";
         private const string ContainerImageTag = "8.4";
         private const string ConnectionString
@@ -77,15 +75,27 @@ namespace ShoppingTrackAPITest.Setup
                 .ConfigureWebHost(webBuilder => webBuilder
                     .UseTestServer()
                     .UseEnvironment("UnitTesting")
-                    .ConfigureAppConfiguration((hostingContext, config) => {
+                    .ConfigureAppConfiguration((hostingContext, config) =>
+                    {
                         config.AddInMemoryCollection(appSettingOverrides);
+                    })
+                    // Runs after Startup.ConfigureServices: replaces the default
+                    // authentication scheme with the test-only handler so HTTP
+                    // requests pass the controllers' [Authorize] policies.
+                    .ConfigureTestServices(services =>
+                    {
+                        services.AddAuthentication(options =>
+                        {
+                            options.DefaultScheme = TestAuthHandler.SchemeName;
+                            options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName;
+                            options.DefaultChallengeScheme = TestAuthHandler.SchemeName;
+                        }).AddScheme<TestAuthHandlerOptions, TestAuthHandler>(TestAuthHandler.SchemeName, options => { });
                     })
                     .UseStartup<Startup>())
                 .Start();
             _server = _host.GetTestServer();
             _server.BaseAddress = new Uri("http://localhost:8000");
             Client = _server.CreateClient();
-            Mediator = _server.Services.GetService<IMediator>();
         }
 
         private async Task CleanContainersAsync()
@@ -158,7 +168,7 @@ namespace ShoppingTrackAPITest.Setup
         #region Docker
         private async Task PullImageAsync()
         {
-            if(!(await DoesImageExistAsync(ContainerImageUri, ContainerImageTag)))
+            if (!(await DoesImageExistAsync(ContainerImageUri, ContainerImageTag)))
                 await _dockerClient.Images.CreateImageAsync(new ImagesCreateParameters
                 {
                     FromImage = ContainerImageUri,

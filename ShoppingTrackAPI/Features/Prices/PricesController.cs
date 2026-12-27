@@ -1,14 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using MediatR;
+using System.Threading;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ShoppingTrackAPI.HelperFunctions;
-using ShoppingTrackAPI.Models;
 
 namespace ShoppingTrackAPI.Features.Prices
 {
@@ -17,23 +13,32 @@ namespace ShoppingTrackAPI.Features.Prices
     [Authorize]
     public class PricesController : ControllerBase
     {
-        private readonly ShoppingTrackContext _context;
-        private readonly IMediator _mediator;
+        private readonly GetPricesHandler _getPricesHandler;
+        private readonly GetEstimateHandler _getEstimateHandler;
+        private readonly AddPriceHandler _addPriceHandler;
+        private readonly DeletePriceHandler _deletePriceHandler;
         private readonly IHelper _helper;
 
-        public PricesController(ShoppingTrackContext context, IMediator mediator, IHelper helper)
+        public PricesController(
+            GetPricesHandler getPricesHandler,
+            GetEstimateHandler getEstimateHandler,
+            AddPriceHandler addPriceHandler,
+            DeletePriceHandler deletePriceHandler,
+            IHelper helper)
         {
-            _context = context;
-            _mediator = mediator;
+            _getPricesHandler = getPricesHandler;
+            _getEstimateHandler = getEstimateHandler;
+            _addPriceHandler = addPriceHandler;
+            _deletePriceHandler = deletePriceHandler;
             _helper = helper;
         }
 
         // GET: api/Prices
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Price>>> GetPrices()
+        public async Task<ActionResult<IEnumerable<PriceResponse>>> GetPrices()
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var prices = await _mediator.Send(new GetPrices.Query(), cancellationToken);
+            var prices = await _getPricesHandler.HandleAsync(new GetPricesRequest(null), cancellationToken);
             return Ok(prices);
         }
 
@@ -42,16 +47,16 @@ namespace ShoppingTrackAPI.Features.Prices
         public async Task<ActionResult<string>> GetEstimate(Guid userId)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var estimate = await _mediator.Send(new GetEstimate.Query(userId), cancellationToken);
+            var estimate = await _getEstimateHandler.HandleAsync(userId, cancellationToken);
             return Ok(estimate);
         }
 
         // GET: api/Prices/5
         [HttpGet("{itemId}")]
-        public async Task<ActionResult<IEnumerable<Price>>> GetPrices(Guid itemId)
+        public async Task<ActionResult<IEnumerable<PriceResponse>>> GetPrices(Guid itemId)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var prices = await _mediator.Send(new GetPrices.Query() { ItemId = itemId }, cancellationToken);
+            var prices = await _getPricesHandler.HandleAsync(new GetPricesRequest(itemId), cancellationToken);
 
             if (prices == null)
             {
@@ -65,12 +70,12 @@ namespace ShoppingTrackAPI.Features.Prices
         // To protect from overposting attacks, please enable the specific properties you want to bind to, for
         // more details see https://aka.ms/RazorPagesCRUD.
         [HttpPost]
-        public async Task<ActionResult<Price>> PostPrices([FromBody]Price price)
+        public async Task<ActionResult<PriceResponse>> PostPrices([FromBody] PriceRequest price)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var response = await _mediator.Send(new AddPrice.Command(price), cancellationToken);
+            var response = await _addPriceHandler.HandleAsync(price, cancellationToken);
 
-            return CreatedAtAction("GetPrices", new { itemId = price.ItemId }, price);
+            return CreatedAtAction("GetPrices", new { itemId = response.ItemId }, response);
         }
 
         // DELETE: api/Prices/5
@@ -78,8 +83,8 @@ namespace ShoppingTrackAPI.Features.Prices
         public async Task<ActionResult> DeletePrices(Guid id)
         {
             var cancellationToken = _helper.GetCancellationToken(3000);
-            var price = await _mediator.Send(new DeletePrice.Command(id), cancellationToken);
-            
+            var price = await _deletePriceHandler.HandleAsync(id, cancellationToken);
+
             if (price is null)
             {
                 return NotFound();
