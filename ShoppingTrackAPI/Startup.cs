@@ -17,7 +17,10 @@ using Microsoft.OpenApi;
 using Microsoft.IdentityModel.Tokens;
 using System.Net.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using MediatR;
+using ShoppingTrackAPI.Features.Items;
+using ShoppingTrackAPI.Features.Stores;
+using ShoppingTrackAPI.Features.Prices;
+using ShoppingTrackAPI.Features.Users;
 
 namespace ShoppingTrackAPI
 {
@@ -39,10 +42,10 @@ namespace ShoppingTrackAPI
         {
             if (HostingEnvironment.IsDevelopment())
             {
-                services.AddCors(options => 
+                services.AddCors(options =>
                 {
                     options.AddDefaultPolicy(
-                        builder => 
+                        builder =>
                         {
                             builder.AllowAnyOrigin()
                             .AllowAnyMethod()
@@ -55,7 +58,10 @@ namespace ShoppingTrackAPI
             services.AddControllers();
             services.AddSingleton<IHelper, Helper>();
             services.AddSingleton<ICognitoUserManagement, CognitoUserManagement>();
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Startup).Assembly));
+            services.AddItemsFeature();
+            services.AddStoresFeature();
+            services.AddPricesFeature();
+            services.AddUsersFeature();
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "ShoppingTrackApi", Version = "v1" });
@@ -95,17 +101,17 @@ namespace ShoppingTrackAPI
             var cognitoIssuer = $"https://cognito-idp.{Configuration["AWS:Region"]}.amazonaws.com/{Configuration["AWS:UserPoolId"]}";
             var jwtKeySetUrl = $"{cognitoIssuer}/.well-known/jwks.json";
             var cognitoAudience = Configuration["AWS:AppClientId"];
-            
+
             return new TokenValidationParameters
             {
                 IssuerSigningKeyResolver = (s, securityToken, identifier, parameters) =>
                 {
                     // get JsonWebKeySet from AWS
                     var json = JwksHttpClient.GetStringAsync(jwtKeySetUrl).GetAwaiter().GetResult();
-                    
+
                     // serialize the result
                     var keys = new JsonWebKeySet(json).Keys;
-                    
+
                     // cast the result to be the type expected by IssuerSigningKeyResolver
                     return (IEnumerable<SecurityKey>)keys;
                 },
