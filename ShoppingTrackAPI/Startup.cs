@@ -75,8 +75,6 @@ namespace ShoppingTrackAPI
                 {
                     options.TokenValidationParameters = GetCognitoTokenValidationParams();
                 });
-            //  services.AddDbContext<ShoppingTrackContext>(options =>
-            //      options.UseMySql(populatedConnString));
 
             services.AddDbContextPool<ShoppingTrackContext>((srv, builder) =>
             {
@@ -120,16 +118,6 @@ namespace ShoppingTrackAPI
             };
         }
 
-        public string GetConnectionString()
-        {
-            var baseConnString = Configuration.GetConnectionString("DefaultConnection");
-            var userName = Configuration.GetValue<string>("Keys:UserId");
-            var passwd = Configuration.GetValue<string>("Keys:Pass");
-            var populatedConnString = !String.IsNullOrEmpty(baseConnString) && !String.IsNullOrEmpty(userName) && !String.IsNullOrEmpty(passwd) 
-                ? String.Format(baseConnString, userName, passwd)
-                : String.Empty;
-            return populatedConnString;
-        }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
