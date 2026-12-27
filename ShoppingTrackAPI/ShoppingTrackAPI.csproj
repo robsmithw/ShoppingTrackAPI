@@ -15,19 +15,17 @@
     <PackageReference Include="Amazon.Extensions.CognitoAuthentication" Version="3.2.0" />
     <PackageReference Include="Amazon.Extensions.Configuration.SystemsManager" Version="7.2.0" />
     <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.100.1" />
-    <PackageReference Include="EntityFramework" Version="6.5.2" />
+    <PackageReference Include="AWSSDK.AppConfigData" Version="4.1.100.1" />
     <PackageReference Include="MediatR" Version="12.5.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="9.0.13" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
@@ -36,6 +34,8 @@
   <!-- Direct pins of transitive packages to versions without known vulnerabilities. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
     <PackageReference Include="Microsoft.Build.Tasks.Core" Version="17.14.28" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <PackageReference Include="NuGet.Packaging" Version="6.14.4" />
