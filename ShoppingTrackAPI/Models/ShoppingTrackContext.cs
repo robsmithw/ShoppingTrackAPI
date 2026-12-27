@@ -19,20 +19,6 @@ namespace ShoppingTrackAPI.Models
         public virtual DbSet<User> User { get; set; }
         public virtual DbSet<Price> Prices { get; set; }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            if (!optionsBuilder.IsConfigured)
-            {
-                #if DEBUG
-                optionsBuilder.UseMySql("server=db;port=3306;database=ShoppingTrack;user=root;password=Password1;CharSet=utf8");
-                #elif RELEASE
-                optionsBuilder.UseMySql("server=45.79.198.133;port=3306;database=ShoppingTrack;user=ShoppingTrackAPI;password=Password2~");
-                #else
-                optionsBuilder.UseMySql("server=db;port=3306;database=ShoppingTrack;user=root;password=Password1;CharSet=utf8");
-                #endif
-            }
-        }
-
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Store>(entity =>
@@ -45,86 +31,103 @@ namespace ShoppingTrackAPI.Models
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0001"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(4721),
                         Name = "Kroger"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0002"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7291),
                         Name = "Publix"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0003"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7374),
                         Name = "Amazon"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0004"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7418),
                         Name = "Whole Foods"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0005"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7460),
                         Name = "Trader Joes"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0006"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7501),
                         Name = "Walmart"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0007"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7542),
                         Name = "Dollar General"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0008"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7585),
                         Name = "Pick n Save"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0009"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7626),
                         Name = "Giant Eagle"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0010"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7666),
                         Name = "Schnucks"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0011"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7706),
                         Name = "H-E-B"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0012"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7747),
                         Name = "Food Lion"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0013"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7787),
                         Name = "Costco"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0014"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7828),
                         Name = "Sams Club"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0015"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7868),
                         Name = "ALDI"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0016"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7908),
                         Name = "Save A Lot"
                     },
                     new Store
                     {
                         Id = new Guid("f19b1ffb-cfc1-40cf-9b71-5a9b702e0017"),
+                        CreatedDate = new DateTime(2022, 3, 2, 4, 9, 16, 117, DateTimeKind.Utc).AddTicks(7949),
                         Name = "Orbit Health"
                     }
                 );

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.pull_request.merged
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           ref: master
       - run: echo -n $DOCKER_PASS | docker login --username $DOCKER_USER --password-stdin $DOCKER
