@@ -7,6 +7,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
+using ShoppingTrackAPI.Configuration;
+
 namespace ShoppingTrackAPI
 {
     public class Program
@@ -33,8 +35,11 @@ namespace ShoppingTrackAPI
                 //.UseEnvironment(environmentName)
                 .ConfigureAppConfiguration((context, config) =>
                 {
-                    config.AddSystemsManager($"/shopping-track-api/{context.HostingEnvironment.EnvironmentName}/",
-                        reloadAfter: TimeSpan.FromMinutes(20));
+                    if (!LocalModeSettings.IsEnabled(context.Configuration, context.HostingEnvironment))
+                    {
+                        config.AddSystemsManager($"/shopping-track-api/{context.HostingEnvironment.EnvironmentName}/",
+                            reloadAfter: TimeSpan.FromMinutes(20));
+                    }
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {

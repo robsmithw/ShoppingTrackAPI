@@ -23,6 +23,7 @@ services:
       context: .
     environment:
       - ASPNETCORE_ENVIRONMENT=Local
+      - LocalMode__Enabled=true
     depends_on:
       db:
         condition: service_healthy
@@ -30,6 +31,3 @@ services:
       - 80:80
     links:
       - db
-    volumes:
-      - ~/.aws/credentials:/root/.aws/credentials:ro
-      - ~/.aws/config:/root/.aws/config:ro

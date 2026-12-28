@@ -10,6 +10,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ShoppingTrackAPI.Configuration;
+using ShoppingTrackAPI.LocalMode;
 using ShoppingTrackAPI.Models;
 using ShoppingTrackAPI.HelperFunctions;
 using Microsoft.AspNetCore.Mvc;
@@ -30,17 +32,19 @@ namespace ShoppingTrackAPI
         {
             Configuration = configuration;
             HostingEnvironment = hostingEnvironment;
+            IsLocalMode = LocalModeSettings.IsEnabled(configuration, hostingEnvironment);
         }
 
         private static readonly HttpClient JwksHttpClient = new HttpClient();
 
         public IConfiguration Configuration { get; }
         public IWebHostEnvironment HostingEnvironment { get; }
+        public bool IsLocalMode { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            if (HostingEnvironment.IsDevelopment())
+            if (IsLocalMode || HostingEnvironment.IsDevelopment())
             {
                 services.AddCors(options =>
                 {
@@ -57,7 +61,18 @@ namespace ShoppingTrackAPI
             services.AddMemoryCache();
             services.AddControllers();
             services.AddSingleton<IHelper, Helper>();
-            services.AddSingleton<ICognitoUserManagement, CognitoUserManagement>();
+
+            ILocalTokenService localTokenService = null;
+            if (IsLocalMode)
+            {
+                localTokenService = new LocalTokenService(Configuration);
+                services.AddSingleton(localTokenService);
+                services.AddSingleton<ICognitoUserManagement, LocalCognitoUserManagement>();
+            }
+            else
+            {
+                services.AddSingleton<ICognitoUserManagement, CognitoUserManagement>();
+            }
             services.AddItemsFeature();
             services.AddStoresFeature();
             services.AddPricesFeature();
@@ -79,7 +94,9 @@ namespace ShoppingTrackAPI
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
-                    options.TokenValidationParameters = GetCognitoTokenValidationParams();
+                    options.TokenValidationParameters = localTokenService != null
+                        ? localTokenService.CreateTokenValidationParameters()
+                        : GetCognitoTokenValidationParams();
                 });
 
             services.AddDbContextPool<ShoppingTrackContext>((srv, builder) =>
@@ -126,9 +143,15 @@ namespace ShoppingTrackAPI
 
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILogger<Startup> logger)
         {
-            if (env.IsDevelopment())
+            if (IsLocalMode)
+            {
+                logger.LogInformation(
+                    "Running in AWS-free local mode: SSM configuration, Cognito user management, and Cognito JWT validation are disabled.");
+            }
+
+            if (IsLocalMode || env.IsDevelopment())
             {
                 app.UseCors();
                 app.UseDeveloperExceptionPage();
