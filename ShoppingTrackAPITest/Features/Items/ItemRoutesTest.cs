@@ -113,7 +113,12 @@ namespace ShoppingTrackAPITest.Features.Items
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var payload = await response.Content.ReadFromJsonAsync<ItemResponse>();
             Assert.True(payload.IsDeleted);
+            // Read back with AsNoTracking: the seeding added this entity to the
+            // shared context's change tracker, and a tracking query would
+            // surface the stale in-memory values instead of the row updated
+            // by the API's own scoped context.
             var storedItem = await _testContext.DbContext.Items
+                .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == item.Id, _cancellationToken);
             Assert.True(storedItem.IsDeleted);
         }
